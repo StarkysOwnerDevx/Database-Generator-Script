@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Script Loader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .output-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .output-section.show {
+            display: block;
+        }
+
+        .output-code {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            word-break: break-all;
+            margin-top: 10px;
+        }
+
+        .copy-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #38a169;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+        }
+
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #fc8181;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Roblox Script Loader</h1>
+        
+        <form id="scriptForm">
+            <div class="form-group">
+                <label for="scriptName">Nome do Script:</label>
+                <input type="text" id="scriptName" name="scriptName" placeholder="Ex: Script1" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="luaScript">Script Lua do Roblox:</label>
+                <textarea id="luaScript" name="luaScript" placeholder="Cole seu script Lua aqui..." required></textarea>
+            </div>
+            
+            <button type="submit" class="btn" id="submitBtn">Gerar Loadstring</button>
+        </form>
+
+        <div id="outputSection" class="output-section">
+            <h3>Loadstring Gerada:</h3>
+            <div id="outputCode" class="output-code"></div>
+            <button class="copy-btn" onclick="copyToClipboard()">Copiar Loadstring</button>
+        </div>
+
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('scriptForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const outputSection = document.getElementById('outputSection');
+        const outputCode = document.getElementById('outputCode');
+        const status = document.getElementById('status');
+
+        const firebaseUrl = 'https://loader-fc4ef-default-rtdb.firebaseio.com';
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const scriptName = document.getElementById('scriptName').value.trim();
+            const luaScript = document.getElementById('luaScript').value.trim();
+            
+            if (!scriptName || !luaScript) {
+                showStatus('Por favor, preencha todos os campos.', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Processando...';
+            
+            try {
+                await uploadScript(scriptName, luaScript);
+                const loadstring = generateLoadstring(scriptName);
+                
+                outputCode.textContent = loadstring;
+                outputSection.classList.add('show');
+                
+                showStatus('Script enviado com sucesso!', 'success');
+            } catch (error) {
+                console.error('Erro:', error);
+                showStatus('Erro ao enviar script: ' + error.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Gerar Loadstring';
+            }
+        });
+
+        async function uploadScript(scriptName, luaScript) {
+            const scriptData = {
+                Key: luaScript,
+                timestamp: new Date().toISOString()
+            };
+
+            const response = await fetch(`${firebaseUrl}/Scripts/${scriptName}.json`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(scriptData)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Erro HTTP: ${response.status}`);
+            }
+
+            return await response.json();
+        }
+
+        function generateLoadstring(scriptName) {
+            return `loadstring(game:GetService("HttpService"):JSONDecode(game:HttpGet("${firebaseUrl}/Scripts/${scriptName}.json")).Key)()`;
+        }
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            
+            setTimeout(() => {
+                status.textContent = '';
+                status.className = 'status';
+            }, 5000);
+        }
+
+        function copyToClipboard() {
+            const textToCopy = outputCode.textContent;
+            
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    showStatus('Loadstring copiada para a área de transferência!', 'success');
+                }).catch(err => {
+                    console.error('Erro ao copiar:', err);
+                    fallbackCopyTextToClipboard(textToCopy);
+                });
+            } else {
+                fallbackCopyTextToClipboard(textToCopy);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showStatus('Loadstring copiada para a área de transferência!', 'success');
+                } else {
+                    showStatus('Erro ao copiar loadstring.', 'error');
+                }
+            } catch (err) {
+                console.error('Erro ao copiar:', err);
+                showStatus('Erro ao copiar loadstring.', 'error');
+            }
+            
+            document.body.removeChild(textArea);
+        }
+    </script>
+</body>
+</html>
+
